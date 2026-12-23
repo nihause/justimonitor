@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import threading
+import time
 import tkinter as tk
 from datetime import date
 from tkinter import scrolledtext
@@ -32,7 +33,7 @@ else:
 
 from . import agente as agente_mod
 from . import banco as banco_mod
-from . import config, instalacao, produtividade, spool
+from . import atualizacao, config, instalacao, produtividade, spool
 
 PASTA_MONITOR = config.PASTA_PADRAO
 
@@ -314,6 +315,23 @@ class JustiMonitorApp:
         finally:
             self.agente.parar()
 
+    def _vigiar_atualizacao(self):
+        """Confere a versao no site 1 minuto depois de abrir e a cada 6 horas."""
+        if not (atualizacao.pode_atualizar() and produtividade.configurado(self.cfg)):
+            return
+        espera = 60
+        while True:
+            time.sleep(espera)
+            espera = atualizacao.INTERVALO_SEG
+            try:
+                script = atualizacao.preparar(self.cfg)
+            except Exception:
+                continue  # sem rede ou site fora: tenta de novo na proxima
+            if script:
+                atualizacao.iniciar_troca(script)
+                self._sair()
+                return
+
     def _sair(self, *_):
         self.agente.parar()
         self.notificador.parar()
@@ -331,6 +349,7 @@ class JustiMonitorApp:
         self.notificador.start()
         t = threading.Thread(target=self.agente.executar, daemon=True)
         t.start()
+        threading.Thread(target=self._vigiar_atualizacao, daemon=True).start()
         self.icone.run()
 
 
