@@ -84,52 +84,54 @@ reinicio, com o tipo, o motivo e o usuario do MeshCentral. A gravacao registra a
 solicitacao, nao prova que a sessao conectou. `DT_FIM` fica vazio; inicio e fim
 efetivos estao nos eventos do MeshCentral.
 
-## Site de Produtividade (caminho simples, sem Firebird nas estacoes)
+## Painel da RODSOFT (caminho simples, sem Firebird nas estacoes)
 
 O agente envia o resumo do dia em JSON para
-`produtividade/api/v1/monitor.php`, assinado com HMAC. A pagina
-"Computadores" do site mostra o ultimo aplicativo recebido, o que foi feito no
-dia e o botao "Ver tela", que abre o MeshCentral pelo nome do computador. Nada
-disso entra em pontuacao ou ranking. Os resumos ficam em
-`C:\Apache24\conf\private\monitor_dados` por 90 dias.
+`https://rodsoft.com.br/api/monitor/monitor.php`, assinado com HMAC. O painel
+fica em `https://rodsoft.com.br/admin/computadores.php` e exige o login de
+administrador. "Ver tela" abre o MeshCentral pelo nome do computador, na rede
+do escritorio ou pelo Tailscale. Os resumos ficam em
+`C:\Apache24\conf\private\monitor_dados` por 90 dias, a mesma pasta do antigo
+site de Produtividade.
 
-### Instalacao com um clique
+Codigo do servidor, em `htdocs\rodsoft`: `includes\Monitor.php`,
+`api\monitor\`, `admin\computadores.php` e `baixar-monitor.php`. A auditoria
+(link gerado, atividade consultada, tela aberta, computador revogado) fica na
+tabela `monitor_auditoria` do MySQL `rodsoft`.
 
-Cada pessoa entra no site no proprio computador, abre "Computadores", clica em
-"Baixar JustiMonitor", abre o arquivo e aceita o termo. O programa se cadastra
-para o usuario logado, grava o ini, copia-se para
-`%LOCALAPPDATA%\JustiMonitor` e passa a iniciar com o Windows (chave `Run` do
-usuario, visivel em Gerenciador de Tarefas, Inicializar). O codigo no nome do
-arquivo vale uma vez, por 24 horas: nao renomear o arquivo. Isso instala o
-registro de atividades, nao o agente do MeshCentral.
+### Instalacao
 
-Para atualizar o executavel oferecido pelo site: ajustar
-`justimonitor\padrao.ini` se o endereco mudar, gerar com o PyInstaller e copiar
-para `C:\Apache24\conf\private\monitor_dados\instalador\JustiMonitor.exe`.
+1. Em Computadores, o administrador informa o nome e o codigo do usuario e
+   clica em "Gerar link".
+2. A pessoa abre o link no proprio computador (ou baixa o instalador em
+   `rodsoft.com.br/downloads.php` e cola o codigo). Vale uma instalacao, por 24
+   horas.
+3. O instalador (avancar, avancar, concluir) mostra o termo, baixa o programa
+   da Release do GitHub, confere o SHA-256, liga o computador ao painel e deixa
+   o programa abrindo com o Windows. Instalacao silenciosa e recusada.
 
-Para desinstalar: "Sair" no icone, apagar a pasta
-`%LOCALAPPDATA%\JustiMonitor` e desativar o item em Inicializar.
+Quem ja usava a versao do site de Produtividade precisa reinstalar por um link
+novo. Quem esta na 1.1.0 se atualiza sozinho e aceita o termo atualizado.
 
-### Cadastro manual (alternativa)
+### Publicar uma versao
 
-No servidor do site:
+Aumentar `__version__` em `justimonitor/__init__.py`, enviar os fontes ao GitHub
+e rodar:
 
 ```
-php produtividade\bin\monitor-dispositivo.php --usuario=ID --nome="Nome" --maquina=NOMEDOPC --api=https://SITE/produtividade/api/v1/monitor.php
+.\ferramentas\Publicar-Versao.ps1 -Notas "Correcao X|Melhoria Y" -Publicar
 ```
 
-Copiar a secao gerada para o `C:\JustiSOFT\monitor\justimonitor.ini` do
-computador. Para o envio a cada 5 horas, usar `IntervaloMinutos = 300`; a
-coluna "Naquele momento" fica com a mesma defasagem.
+O script testa, compila, cria a Release em `nihause/justimonitor` e copia tudo
+para `htdocs\rodrigonchagas\download\items\justimonitor`, de onde o site
+entrega o instalador e a atualizacao automatica.
 
-- Cada pessoa ve o proprio computador. Ver a equipe e "Ver tela" exigem
-  `PRODUTIVIDADE.AUDITORIA` ou `PRODUTIVIDADE.ADMIN`.
-- No computador do administrador, `[Produtividade] UrlPainel` coloca
-  "Ver computadores da equipe" no menu do icone da bandeja.
-- Ao configurar o envio, o agente pede novamente o aceite do termo.
+Para desinstalar: Configuracoes do Windows, Aplicativos, JustiMonitor. O agente
+de tela ("Mesh Agent") e desinstalado a parte, como administrador.
+
 - HTTP so e aceito em endereco da rede interna ou do Tailscale.
-- Cada ini vale para uma maquina e um usuario do JustiSOFT. Computador
-  compartilhado por varios usuarios do Windows ainda nao e separado no site.
+- Cada ini vale para uma maquina e um usuario. Computador compartilhado por
+  varios usuarios do Windows ainda nao e separado no painel.
 
 ## Ainda nao implementado
 
@@ -140,7 +142,7 @@ coluna "Naquele momento" fica com a mesma defasagem.
 - lista de processos em execucao (ha o ultimo aplicativo e os usados no dia);
 - heartbeat, monitores e resolucoes no agente JustiMonitor (presenca e dados da
   maquina vem do MeshAgent);
-- instaladores do agente JustiMonitor e da Central para Windows e Linux.
+- instaladores da Central e do agente para Linux.
 
 ## Testes
 

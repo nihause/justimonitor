@@ -60,11 +60,12 @@ TEXTO_CIENCIA = (
     "Windows pede permissao de administrador para isso, e fechar o JustiMonitor "
     "nao remove esse servico.\n\n"
     "A opcao Tela ao vivo abre o navegador e pede sua autorizacao a cada sessao.\n\n"
-    "ENVIO AO SITE DE PRODUTIVIDADE\n"
+    "ENVIO AO PAINEL DA RODSOFT\n"
     "Quando configurado pelo escritorio, o registro acima (aplicativos, titulos "
-    "de janela, horarios e tempo ocioso) e enviado periodicamente ao site de "
-    "Produtividade, ligado ao seu usuario. Voce ve o seu registro; "
-    "administradores autorizados veem o da equipe.\n\n"
+    "de janela, horarios e tempo ocioso) e enviado periodicamente, pela internet "
+    "e com conexao segura, ao painel da RODSOFT (rodsoft.com.br), ligado ao seu "
+    "usuario. Voce ve o seu registro no icone ao lado do relogio; "
+    "administradores autorizados veem o da equipe no painel.\n\n"
     "Este aceite vale para o seu usuario nesta maquina.\n\n"
     "Ao clicar em 'Estou ciente e de acordo', voce declara ciencia deste "
     "monitoramento e do suporte remoto descrito acima."
@@ -119,11 +120,11 @@ class JustiMonitorApp:
 
     # --- ciencia ---------------------------------------------------------
     def _marca_termo_site(self) -> str:
-        return _marca_ciencia(self.agente.usuario_win) + ".site"
+        return _marca_ciencia(self.agente.usuario_win) + ".rodsoft"
 
     def _ja_aceitou(self) -> bool:
-        # O envio ao site e finalidade nova: exige aceite do termo atual, e o
-        # aceite antigo gravado no banco nao basta.
+        # O envio a RODSOFT exige aceite do termo atual. O aceite antigo, do
+        # banco ou do site de Produtividade, nao basta.
         if produtividade.configurado(self.cfg):
             return os.path.exists(self._marca_termo_site())
         # Aceite por usuario do Windows: o flag local e o caminho rapido.
@@ -172,28 +173,31 @@ class JustiMonitorApp:
         root.mainloop()
 
         if aceitou["ok"]:
-            marca = _marca_ciencia(self.agente.usuario_win)
-            os.makedirs(os.path.dirname(marca), exist_ok=True)
-            for arquivo in (marca, self._marca_termo_site()):
-                with open(arquivo, "w", encoding="utf-8") as fp:
-                    fp.write(date.today().isoformat())
-            self.agente.registrar_evento_externo("CIENCIA", "Termo aceito")
-            # Grava o aceite no banco (CIENCIA_ACEITA = 'S'). Se o banco estiver
-            # fora, o flag local ja vale; o aceite fica sem gravar no banco ate
-            # a proxima vez com banco no ar, mas o funcionario nao e reperguntado.
-            try:
-                bd = banco_mod.Banco(self.cfg)
-                try:
-                    bd.conectar()
-                    bd.garantir_maquina(self.agente.maquina,
-                                        self.agente.usuario_win)
-                    bd.registrar_ciencia(self.agente.maquina,
-                                        self.agente.usuario_win)
-                finally:
-                    bd.fechar()
-            except Exception:
-                pass
+            self._registrar_aceite()
         return aceitou["ok"]
+
+    def _registrar_aceite(self) -> None:
+        marca = _marca_ciencia(self.agente.usuario_win)
+        os.makedirs(os.path.dirname(marca), exist_ok=True)
+        for arquivo in (marca, self._marca_termo_site()):
+            with open(arquivo, "w", encoding="utf-8") as fp:
+                fp.write(date.today().isoformat())
+        self.agente.registrar_evento_externo("CIENCIA", "Termo aceito")
+        # Grava o aceite no banco (CIENCIA_ACEITA = 'S'). Se o banco estiver
+        # fora, o flag local ja vale; o aceite fica sem gravar no banco ate
+        # a proxima vez com banco no ar, mas o funcionario nao e reperguntado.
+        try:
+            bd = banco_mod.Banco(self.cfg)
+            try:
+                bd.conectar()
+                bd.garantir_maquina(self.agente.maquina,
+                                    self.agente.usuario_win)
+                bd.registrar_ciencia(self.agente.maquina,
+                                    self.agente.usuario_win)
+            finally:
+                bd.fechar()
+        except Exception:
+            pass
 
     # --- menu ------------------------------------------------------------
     def _ver_hoje(self, *_):
@@ -381,7 +385,37 @@ def _instalar(codigo: str) -> None:
         raiz.destroy()
 
 
+def _registrar(argumentos: list[str]) -> int:
+    """Chamado pelo instalador (instalador/JustiMonitor.iss) depois que a pessoa
+    aceitou o termo na propria tela dele. Liga este computador ao codigo e
+    escreve no arquivo de resultado a frase que o instalador mostra."""
+    import argparse
+
+    p = argparse.ArgumentParser()
+    p.add_argument("--registrar", required=True)
+    p.add_argument("--termo-aceito", action="store_true", required=True)
+    p.add_argument("--resultado", required=True)
+    a = p.parse_args(argumentos)
+    try:
+        app = JustiMonitorApp()
+        url = instalacao.url_api_padrao()
+        dados = instalacao.resgatar(url, a.registrar.strip().lower(), app.agente.maquina)
+        instalacao.gravar_config(url, dados)
+        app.cfg = config.carregar()
+        app._registrar_aceite()
+        frase = (f"Computador ligado a {dados.get('nome', '')}.\r\n"
+                 + instalacao.instalar_tela(url, dados))
+        codigo = 0
+    except Exception as erro:
+        frase, codigo = str(erro), 1
+    with open(a.resultado, "w", encoding="mbcs", errors="replace", newline="") as fp:
+        fp.write(frase)
+    return codigo
+
+
 def main():
+    if "--registrar" in sys.argv:
+        sys.exit(_registrar(sys.argv[1:]))
     codigo = instalacao.codigo_de_instalacao()
     if codigo:
         _instalar(codigo)

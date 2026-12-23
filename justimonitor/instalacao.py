@@ -1,7 +1,7 @@
-"""Instalacao com um clique do executavel baixado no site de Produtividade.
+"""Instalacao com um clique do executavel baixado no site da RODSOFT.
 
-O nome do arquivo traz um codigo de uso unico, gerado para quem estava logado
-no site. Depois do aceite do termo, o programa troca o codigo pela chave deste
+O nome do arquivo traz um codigo de uso unico, gerado pelo administrador para
+uma pessoa. Depois do aceite do termo, o programa troca o codigo pela chave deste
 computador, grava o ini e passa a iniciar com o Windows. Nenhuma senha passa
 pelo programa. Sem aceite, nada e instalado.
 """
@@ -64,8 +64,8 @@ def resgatar(url_api: str, codigo: str, maquina: str) -> dict:
             dados = json.loads(resposta.read(8192))
     except urllib.error.HTTPError as erro:
         if erro.code == 403:
-            raise ErroInstalacao("Este download ja foi usado ou venceu. Baixe de "
-                                 "novo na pagina Computadores do site.")
+            raise ErroInstalacao("Este download ja foi usado ou venceu. Peca um "
+                                 "link novo ao administrador.")
         raise ErroInstalacao(f"O site respondeu com erro {erro.code}.")
     except (OSError, ValueError):
         raise ErroInstalacao("Nao consegui falar com o site. Confira a rede e "

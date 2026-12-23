@@ -64,8 +64,8 @@ CdUsuario =
 UrlBase =
 
 [Produtividade]
-; Envio do resumo do dia (JSON) ao site. Os tres primeiros sao gerados no
-; servidor por produtividade\\bin\\monitor-dispositivo.php.
+; Envio do resumo do dia (JSON) ao painel da RODSOFT. Os tres primeiros sao
+; gravados pelo instalador baixado no link gerado em Computadores.
 UrlApi =
 ChaveId =
 Segredo =

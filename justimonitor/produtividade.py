@@ -1,4 +1,4 @@
-"""Envio do resumo de atividade, em JSON, ao site de Produtividade.
+"""Envio do resumo de atividade, em JSON, ao painel da RODSOFT.
 
 Cada envio leva o dia inteiro e substitui o anterior no site. Se a rede cair,
 o proximo envio completa tudo. Dias passados ainda nao confirmados sao
