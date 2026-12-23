@@ -1,0 +1,21 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tela ao vivo | JustiMonitor</title>
+<link rel="stylesheet" href="/tela.css">
+<script src="/tela.js" defer></script>
+<main>
+  <h1>Tela ao vivo</h1>
+  <p id="orientacao"></p>
+  <button id="iniciar" type="button" hidden></button>
+  <button id="parar" type="button" hidden>Encerrar sessão</button>
+  <p id="status" role="status"></p>
+  <div id="convite" hidden>
+    <label for="link">Link de uso único para quem vai assistir</label>
+    <input id="link" readonly>
+    <button id="copiar" type="button">Copiar link</button>
+  </div>
+  <video id="video" autoplay playsinline controls hidden></video>
+</main>
+</html>
